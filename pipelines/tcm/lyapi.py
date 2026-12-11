@@ -58,7 +58,7 @@ class LYAPI:
 
     def get(self, path: str, params: dict[str, Any] | None = None) -> dict:
         url = self.url(path, params)
-        for attempt in range(5):
+        for attempt in range(8):
             wait = self.min_interval - (time.monotonic() - self._last)
             if wait > 0:
                 time.sleep(wait)
@@ -72,8 +72,17 @@ class LYAPI:
             if r.status_code == 413:
                 raise WindowExceeded(url)
             if r.status_code in (429, 500, 502, 503, 504):
-                log.warning("HTTP %s for %s, backing off", r.status_code, url)
-                time.sleep(2 ** attempt * 2)
+                retry_after = r.headers.get("Retry-After")
+                try:
+                    wait = float(retry_after) if retry_after else 0.0
+                except ValueError:
+                    wait = 0.0
+                wait = max(wait, min(120.0, 5.0 * 2 ** attempt))
+                log.warning("HTTP %s for %s, waiting %.0fs", r.status_code, url, wait)
+                time.sleep(wait)
+                # slow down for the rest of the run after being rate limited
+                if r.status_code == 429:
+                    self.min_interval = min(5.0, max(self.min_interval * 1.5, 1.0))
                 continue
             if self.raw is not None:
                 self.raw.put("lyapi", url, r.content, r.status_code)
@@ -85,13 +94,16 @@ class LYAPI:
 
     # -- list helpers ----------------------------------------------------
     def iter_list(self, endpoint: str, key: str, params: dict[str, Any] | None = None,
-                  limit: int = 100) -> Iterator[dict]:
+                  limit: int = 100, output_fields: list[str] | None = None) -> Iterator[dict]:
         """Yield every item of a list endpoint, page by page.
 
         Raises WindowExceeded *before* fetching everything if total > 10000,
         so the caller can split the query (by 會期, 會議代碼, ...).
         """
         params = dict(params or {})
+        if output_fields:
+            # repeatable ?output_fields=X; also makes large fields (e.g. 對照表) appear in list results
+            params["output_fields"] = list(output_fields)
         page = 1
         while True:
             data = self.get(endpoint, {**params, "page": page, "limit": limit})
@@ -117,8 +129,13 @@ class LYAPI:
     def committees(self) -> Iterator[dict]:
         return self.iter_list("committees", "committees")
 
+    BILL_FIELDS = ["議案編號", "議案名稱", "提案人", "連署人", "議案狀態", "議案流程", "提案日期",
+                   "最新進度日期", "會期", "議案類別", "提案來源", "對照表"]
+    SPEECH_FIELDS = ["發言編號", "會議代碼", "會議種類", "屆", "會期", "委員會代號", "日期", "順序",
+                     "質詢輪次", "發言者", "發言者身分", "區塊種類", "內文", "字數", "來源網址"]
+
     def bills(self, **filters) -> Iterator[dict]:
-        return self.iter_list("bills", "bills", filters)
+        return self.iter_list("bills", "bills", filters, output_fields=self.BILL_FIELDS)
 
     def bill(self, bill_no: str) -> dict | None:
         d = self.get(f"bill/{bill_no}")
@@ -131,7 +148,7 @@ class LYAPI:
         return self.iter_list("votes", "votes", filters)
 
     def speeches(self, **filters) -> Iterator[dict]:
-        return self.iter_list("speeches", "speeches", filters)
+        return self.iter_list("speeches", "speeches", filters, output_fields=self.SPEECH_FIELDS)
 
     def speech(self, speech_id: str) -> dict | None:
         d = self.get(f"speech/{speech_id}")

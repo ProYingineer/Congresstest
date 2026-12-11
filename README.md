@@ -38,7 +38,7 @@ Windows PowerShell 一樣使用上面指令（`make` 只是捷徑，可不用）
 
 ```bash
 tcm ingest legislators --term 11
-tcm ingest bills    --term 11 --sessions 1-8     # 每案另抓 /bill/{id} 取對照表；--no-detail 可略過
+tcm ingest bills    --term 11 --sessions 1-8     # 列表直接帶回對照表（output_fields）；--detail 才逐案補抓
 tcm ingest votes    --term 11 [--resolve-source] # --resolve-source：每筆表決再查一次公報原始網址
 tcm ingest speeches --term 11 --sessions 1-8     # 院會 + 委員會的委員口頭發言
 tcm nlp     --term 11                            # 切段、遮蔽、分類、議題標籤

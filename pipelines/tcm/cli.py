@@ -49,7 +49,7 @@ def cmd_ingest(conn, a):
             st["committees"] = legislators.upsert_committees(conn, api)
             st["legislators"] = legislators.upsert_legislators(conn, api, a.term)
         elif a.what == "bills":
-            st.update(bills.ingest_bills(conn, api, a.term, _sessions(a.sessions), not a.no_detail))
+            st.update(bills.ingest_bills(conn, api, a.term, _sessions(a.sessions), a.detail))
         elif a.what == "votes":
             st.update(votes.ingest_votes(conn, api, a.term, a.resolve_source))
         elif a.what == "speeches":
@@ -104,7 +104,8 @@ def main(argv: list[str] | None = None) -> int:
     ing = sub.add_parser("ingest")
     ing.add_argument("what", choices=["legislators", "bills", "votes", "speeches"])
     common(ing)
-    ing.add_argument("--no-detail", action="store_true", help="bills: skip /bill/{id} detail fetch")
+    ing.add_argument("--detail", action="store_true",
+                     help="bills: also fetch /bill/{id} when a list item has no 對照表 (slow, rate limited)")
     ing.add_argument("--resolve-source", action="store_true",
                      help="votes: look up the official 公報 URL for each roll-call (1 extra request each)")
     ing.add_argument("--meet-types", default="院會,委員會")
@@ -118,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     common(exp, sessions=False)
     al = sub.add_parser("all")
     common(al)
-    al.add_argument("--no-detail", action="store_true")
+    al.add_argument("--detail", action="store_true")
     al.add_argument("--resolve-source", action="store_true")
     al.add_argument("--meet-types", default="院會,委員會")
     al.add_argument("--reprocess", action="store_true")

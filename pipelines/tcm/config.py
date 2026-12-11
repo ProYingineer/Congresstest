@@ -21,7 +21,7 @@ class Settings:
     # LYAPI (https://ly.govapi.tw/v2). A token from data.openfun.tw lifts rate limits.
     lyapi_base: str = field(default_factory=lambda: _env("LYAPI_BASE", "https://ly.govapi.tw/v2"))
     lyapi_token: str | None = field(default_factory=lambda: _env("LYAPI_TOKEN"))
-    lyapi_min_interval: float = field(default_factory=lambda: float(_env("LYAPI_MIN_INTERVAL", "0.5")))
+    lyapi_min_interval: float = field(default_factory=lambda: float(_env("LYAPI_MIN_INTERVAL", "1.0")))
 
     # Raw evidence store. Local dir always; S3/R2 if RAW_S3_BUCKET is set.
     raw_dir: Path = field(default_factory=lambda: Path(_env("RAW_DIR", str(REPO_ROOT / "data" / "raw"))))

@@ -51,7 +51,11 @@ def upsert_bill(conn, api: LYAPI, bill: dict, term: int, session: int,
     if not bill_no:
         return False
     if fetch_detail and "對照表" not in bill:
-        detail = api.bill(bill_no)
+        try:
+            detail = api.bill(bill_no)
+        except Exception as e:  # one bill's detail must not abort the whole run
+            log.warning("bill detail %s skipped: %s", bill_no, e)
+            detail = None
         if detail:
             bill = {**bill, **detail}
 
@@ -98,7 +102,7 @@ def upsert_bill(conn, api: LYAPI, bill: dict, term: int, session: int,
     return True
 
 
-def ingest_bills(conn, api: LYAPI, term: int, sessions: list[int], fetch_detail: bool = True) -> dict:
+def ingest_bills(conn, api: LYAPI, term: int, sessions: list[int], fetch_detail: bool = False) -> dict:
     names = name_index(conn, term)
     camps = camp_index(conn, term)
     stats = {"seen": 0, "stored": 0}
