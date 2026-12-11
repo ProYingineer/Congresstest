@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tcm-pipelines"
+version = "0.1.0"
+description = "Taiwan Congress Raw-Data Monitor: ingestion, NLP and metrics pipelines"
+requires-python = ">=3.10"
+dependencies = [
+  "httpx>=0.27",
+  "psycopg[binary]>=3.1",
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+s3 = ["boto3>=1.34"]                       # Cloudflare R2 / S3 raw archive
+embed = ["sentence-transformers>=3.0"]     # BAAI/bge-m3 (1024-d) embeddings
+ckip = ["ckip-transformers>=0.3"]          # word segmentation for TTR
+pdf = ["PyMuPDF>=1.24"]                    # Phase 5: CEC gazette PDFs
+dev = ["pytest>=8"]
+
+[project.scripts]
+tcm = "tcm.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tcm*"]
+
+[tool.setuptools.package-data]
+tcm = ["rules/*.yaml", "rules/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,61 @@
+# 實體遮蔽 (open audit). Applied before any model sees the text so that the
+# model can only judge "problem / evidence / law / remedy", not who or which
+# side is speaking. Legislator names are added automatically from the DB.
+party:
+  - 民主進步黨
+  - 民進黨
+  - 中國國民黨
+  - 國民黨
+  - 臺灣民眾黨
+  - 台灣民眾黨
+  - 民眾黨
+  - 時代力量
+  - 時力
+  - 台灣基進
+  - 臺灣基進
+  - 親民黨
+  - 新黨
+  - 綠黨
+  - 台聯
+  - 中國共產黨
+  - 共產黨
+  - 中共
+group:
+  - 藍白合
+  - 藍白
+  - 泛藍
+  - 泛綠
+  - 藍營
+  - 綠營
+  - 白營
+  - 藍委
+  - 綠委
+  - 白委
+  - 執政黨
+  - 在野黨
+  - 朝野
+  - 小草
+  - 青鳥
+# Politicians who are not legislators of the ingested terms (heads of state,
+# party chairs, mayors, …). Extend freely; the list is published.
+politician:
+  - 賴清德
+  - 蕭美琴
+  - 蔡英文
+  - 馬英九
+  - 陳水扁
+  - 卓榮泰
+  - 鄭麗君
+  - 柯文哲
+  - 黃國昌
+  - 朱立倫
+  - 鄭麗文
+  - 侯友宜
+  - 盧秀燕
+  - 蔣萬安
+  - 陳其邁
+  - 黃偉哲
+  - 習近平
+# Titles that, attached to a surname of a masked politician, also identify them
+# (e.g. 賴總統, 卓院長, 林委員德福).
+titles: [總統, 副總統, 院長, 副院長, 主席, 委員, 召委, 部長, 市長, 縣長, 黨主席]

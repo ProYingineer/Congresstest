@@ -1,0 +1,40 @@
+# Track A — objective corpus features (open audit).
+citation_patterns:
+  law_article: "第[一二三四五六七八九十百千零〇\\d]+條(之[一二三四五六七八九十\\d]+)?"
+  law_name: "[\\u4e00-\\u9fff]{2,20}(法|條例|通則|規則|辦法|細則)(?![\\u4e00-\\u9fff]{0,1}(院|官|人|務))"
+  amount: "\\d[\\d,，.]*\\s*(億|萬|千|百)?\\s*(元|塊)|[一二三四五六七八九十百千萬億兩]+(億|萬)(元)?"
+  percent: "\\d+(\\.\\d+)?\\s*(%|％)|百分之[一二三四五六七八九十百零\\d.點]+"
+  year_figure: "(\\d{2,4}|[一二三四五六七八九十〇零]{2,4})年(度)?"
+  count_figure: "\\d[\\d,，]*\\s*(件|人|案|家|戶|名|筆|次|座|輛|架|艘|公頃|公里|噸|度|瓩)"
+deadline_terms:
+  - "\\d+\\s*(天|日|週|周|個月|月)內"
+  - "[一二三四五六七八九十兩]+\\s*(天|日|週|周|個月|月)內"
+  - "書面報告"
+  - "專案報告"
+  - "限期"
+  - "期程"
+  - "時程"
+  - "下(個)?會期"
+  - "年底前"
+  - "月底前"
+request_terms:
+  - "請(貴|部|署|院|會|局|你們|部長|院長|署長|主委)?.{0,8}(提出|說明|檢討|改善|研議|評估|修正|提供|補充|回覆)"
+  - "要求"
+  - "建議"
+  - "應(該)?(要)?(修正|檢討|改善|研議|編列|刪減|凍結|增加|減少)"
+question_terms:
+  - "請問"
+  - "是否"
+  - "為什麼"
+  - "為何"
+  - "如何"
+  - "多少"
+  - "什麼時候"
+  - "有沒有"
+# Decision rule (see nlp/features.py): SUBSTANTIVE when the paragraph contains
+# evidence (citations, density >= substantive_min_density_with_ask) AND an
+# actionable ask (request / question / deadline), or a high evidence density alone.
+substantive_min_citations: 1
+# ...and the evidence must not be drowned in a long paragraph:
+substantive_min_density_with_ask: 0.3
+substantive_density_per_100_chars: 1.0

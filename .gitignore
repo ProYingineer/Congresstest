@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+# Node / Next
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+*.tsbuildinfo
+# data (raw archive is large; publish it to R2/S3 instead)
+/data/
+/exports/
+web/public/data/*
+!web/public/data/README.md
+# secrets
+.env

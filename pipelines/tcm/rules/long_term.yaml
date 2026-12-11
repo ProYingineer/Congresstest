@@ -1,0 +1,10 @@
+# 維度六：國家長遠規劃投入度 — long-term structural issues (open audit).
+# A SUBSTANTIVE paragraph that matches any keyword counts toward
+# long_term_focus_ratio = long-term substantive chars / substantive chars.
+issues:
+  少子化與人口: [少子化, 生育率, 出生率, 人口老化, 高齡化, 超高齡, 人口結構, 移民政策]
+  能源轉型: [能源轉型, 再生能源, 淨零, 碳中和, 碳費, 碳排, 電網韌性, 儲能]
+  勞健保財務: [勞保破產, 勞保財務, 勞保基金, 健保財務, 健保費率, 年金改革, 財務缺口, 撥補]
+  長照: [長照, 長期照顧, 失智, 照顧服務員, 居家照顧]
+  國防安全: [國防安全, 國防預算, 全社會防衛, 韌性, 後備改革, 兵役制度, 不對稱作戰]
+  AI法規: [人工智慧基本法, AI基本法, 人工智慧, 生成式AI, 演算法, 資料治理, 數位主權]

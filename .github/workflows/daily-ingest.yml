@@ -1,0 +1,51 @@
+# Daily ELT run (SPEC §3: 立法院資料每日排程).
+# Needs repository secrets: LYAPI_TOKEN (optional), and for the raw archive
+# mirror RAW_S3_BUCKET / RAW_S3_ENDPOINT / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+name: daily-ingest
+on:
+  schedule:
+    - cron: "30 19 * * *"   # 03:30 Asia/Taipei
+  workflow_dispatch:
+    inputs:
+      sessions:
+        description: "會期範圍, e.g. 1-8"
+        default: "1-8"
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: tcm, POSTGRES_PASSWORD: tcm, POSTGRES_DB: tcm }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tcm" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://tcm:tcm@localhost:5432/tcm
+      LYAPI_TOKEN: ${{ secrets.LYAPI_TOKEN }}
+      RAW_S3_BUCKET: ${{ secrets.RAW_S3_BUCKET }}
+      RAW_S3_ENDPOINT: ${{ secrets.RAW_S3_ENDPOINT }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e "pipelines[dev,s3]"
+      - name: unit + end-to-end tests
+        run: cd pipelines && pytest -q
+        env: { TCM_TEST_DATABASE_URL: postgresql://tcm:tcm@localhost:5432/tcm }
+      - name: ELT run
+        run: tcm all --term 11 --sessions "${{ github.event.inputs.sessions || '1-8' }}"
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: build static site
+        run: cd web && npm ci && npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snapshot-${{ github.run_id }}
+          path: |
+            exports/
+            web/out/

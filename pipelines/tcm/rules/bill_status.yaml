@@ -1,0 +1,15 @@
+# 法案存活率 rules (open audit). Matched as regular expressions against every
+# 議案流程.狀態 entry and the current 議案狀態 of a bill.
+#
+# reached_review: the bill actually entered substantive review.
+#   "交付審查" (merely referred to committee at first reading) does NOT count.
+# passed_third:   the bill passed third reading.
+reached_review:
+  - "委員會審查"
+  - "審查完畢"
+  - "逕付二讀"
+  - "排入院會.*討論事項"
+  - "二讀"
+  - "三讀"
+passed_third:
+  - "三讀"

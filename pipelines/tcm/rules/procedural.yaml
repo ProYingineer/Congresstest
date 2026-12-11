@@ -1,0 +1,23 @@
+# 程序性用語 (open audit). Regexes removed from legislator speech before
+# any measurement. They describe meeting procedure, not policy content.
+# NOTE: there is deliberately NO "political slogan" blacklist anywhere in
+# this project. Classification relies on objective corpus features and
+# entity-masked model judgements only.
+patterns:
+  - "會議詢問"
+  - "權宜問題"
+  - "秩序問題"
+  - "程序問題"
+  - "清點(在場)?人數"
+  - "(請|要求)?主席(裁示|宣布|處理)"
+  - "(謝謝|感謝)(主席|召委|召集委員)"
+  - "(主席|召委|召集委員)(好|您好)"
+  - "(各位)?(委員|同仁|列席(的)?(官員|貴賓)|媒體(朋友)?)(大家)?(好|午安|早安)"
+  - "請(.{1,6})(部長|院長|署長|主委|局長|主任委員|處長|司長)(上台|備詢|答詢)"
+  - "(我的?)?(時間|質詢時間)(到了|已到|差不多)"
+  - "(好[，,]?)?謝謝(大家|部長|院長|署長|主委)?[。！!]?$"
+  - "(現在|接下來)(開始|進行)?(質詢|詢答|發言)"
+  - "提(出)?(散會|休息|延長開會時間)動議"
+# Paragraphs that are mostly procedural after cleaning are labelled PROCEDURAL.
+procedural_share_threshold: 0.6
+min_content_chars: 20
