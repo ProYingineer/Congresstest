@@ -106,7 +106,13 @@ jobs:
         with: { node-version: "22" }
       - name: build static site
         if: always()
+        env:
+          NEXT_BASE_PATH: /${{ github.event.repository.name }}
         run: cd web && npm ci && npm run build
+      - uses: actions/upload-pages-artifact@v3
+        if: always()
+        with:
+          path: web/out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -115,3 +121,18 @@ jobs:
             exports/
             web/public/data/
             web/out/
+
+  # Publish the static site to GitHub Pages (only when the site built).
+  deploy:
+    needs: ingest
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

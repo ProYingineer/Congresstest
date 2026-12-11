@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 // every number shipped is the audited snapshot itself.
 const nextConfig: NextConfig = {
   output: "export",
+  // GitHub Pages serves the site under /<repo>; CI sets NEXT_BASE_PATH.
+  basePath: process.env.NEXT_BASE_PATH || undefined,
   trailingSlash: true,
   images: { unoptimized: true },
 };
