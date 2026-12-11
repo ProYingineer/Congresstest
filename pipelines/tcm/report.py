@@ -43,4 +43,8 @@ def build(conn, term: int, session: str | None = None) -> str:
     r = q("""SELECT AVG(reached_review::int), AVG(passed_third::int), SUM(is_punctuation_only::int),
                     AVG(is_bipartisan::int), AVG(diff_char_ratio) FROM bills WHERE term=%s""", term)[0]
     out.append("| " + " | ".join("—" if v is None else f"{float(v):.3f}" for v in r) + " |")
+    r = q("""SELECT COUNT(DISTINCT b.bill_id) FILTER (WHERE s.role = 'cosigner'),
+                    COUNT(*) FILTER (WHERE s.role = 'cosigner'), COUNT(DISTINCT b.bill_id)
+             FROM bills b LEFT JOIN bill_sponsors s USING (bill_id) WHERE b.term=%s""", term)[0]
+    out.append(f"- bills with ≥1 matched cosigner: {r[0]} of {r[2]} ({r[1]} cosigner rows)")
     return "\n".join(out)

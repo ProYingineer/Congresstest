@@ -110,6 +110,8 @@ def ingest_bills(conn, api: LYAPI, term: int, sessions: list[int], fetch_detail:
         filters = {"屆": term, "會期": s, "提案來源": "委員提案", "議案類別": "法律案"}
         for bill in api.bills(**filters):
             stats["seen"] += 1
+            if stats["seen"] == 1:   # cheap schema check, visible in the Actions log
+                log.info("first bill keys: %s", sorted(bill.keys()))
             if upsert_bill(conn, api, bill, term, s, names, camps, fetch_detail):
                 stats["stored"] += 1
             if stats["seen"] % 200 == 0:
