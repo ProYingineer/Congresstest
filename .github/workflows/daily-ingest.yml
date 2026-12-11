@@ -36,6 +36,8 @@ jobs:
       DATABASE_URL: postgresql://tcm:tcm@localhost:5432/tcm
       PGPASSWORD: tcm
       LYAPI_TOKEN: ${{ secrets.LYAPI_TOKEN }}
+      # with a token LYAPI lifts the anonymous rate limit, so we can go faster
+      LYAPI_MIN_INTERVAL: ${{ secrets.LYAPI_TOKEN != '' && '0.3' || '1.0' }}
       RAW_S3_BUCKET: ${{ secrets.RAW_S3_BUCKET }}
       RAW_S3_ENDPOINT: ${{ secrets.RAW_S3_ENDPOINT }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
