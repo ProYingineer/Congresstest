@@ -54,7 +54,8 @@ def cmd_ingest(conn, a):
             st.update(votes.ingest_votes(conn, api, a.term, a.resolve_source))
         elif a.what == "speeches":
             st.update(speeches.ingest_speeches(conn, api, a.term, _sessions(a.sessions),
-                                               tuple(a.meet_types.split(","))))
+                                               tuple(a.meet_types.split(",")),
+                                               refresh=getattr(a, "refresh", False)))
     print(a.what, dict(st))
 
 
@@ -109,6 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     ing.add_argument("--resolve-source", action="store_true",
                      help="votes: look up the official 公報 URL for each roll-call (1 extra request each)")
     ing.add_argument("--meet-types", default="院會,委員會")
+    ing.add_argument("--refresh", action="store_true", help="speeches: re-fetch meetings already stored")
     nlp = sub.add_parser("nlp")
     common(nlp, sessions=False)
     nlp.add_argument("--reprocess", action="store_true")

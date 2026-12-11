@@ -1,6 +1,12 @@
 # Daily ELT run (SPEC §3: 立法院資料每日排程).
-# Needs repository secrets: LYAPI_TOKEN (optional), and for the raw archive
-# mirror RAW_S3_BUCKET / RAW_S3_ENDPOINT / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+#
+# The database is carried from run to run as a pg_dump in the Actions cache,
+# so every run continues where the last one stopped (speech ingestion skips
+# meetings already stored). When LYAPI rate-limits us, ingestion stops early
+# and the run still computes metrics and builds the site from what it has.
+#
+# Repository secrets: LYAPI_TOKEN (recommended, lifts rate limits); optional
+# RAW_S3_BUCKET / RAW_S3_ENDPOINT / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
 name: daily-ingest
 on:
   schedule:
@@ -8,13 +14,17 @@ on:
   workflow_dispatch:
     inputs:
       sessions:
-        description: "會期範圍, e.g. 1-8"
-        default: "1-8"
+        description: "會期範圍, e.g. 1-6"
+        default: "1-6"
+
+concurrency:
+  group: daily-ingest
+  cancel-in-progress: false
 
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 330
     services:
       db:
         image: pgvector/pgvector:pg16
@@ -24,28 +34,81 @@ jobs:
           --health-cmd "pg_isready -U tcm" --health-interval 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://tcm:tcm@localhost:5432/tcm
+      PGPASSWORD: tcm
       LYAPI_TOKEN: ${{ secrets.LYAPI_TOKEN }}
       RAW_S3_BUCKET: ${{ secrets.RAW_S3_BUCKET }}
       RAW_S3_ENDPOINT: ${{ secrets.RAW_S3_ENDPOINT }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      SESSIONS: ${{ github.event.inputs.sessions || '1-6' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -e "pipelines[dev,s3]"
-      - name: unit + end-to-end tests
-        run: cd pipelines && pytest -q
-        env: { TCM_TEST_DATABASE_URL: postgresql://tcm:tcm@localhost:5432/tcm }
-      - name: ELT run
-        run: tcm all --term 11 --sessions "${{ github.event.inputs.sessions || '1-8' }}"
+
+      - name: unit + end-to-end tests (separate database)
+        run: |
+          docker run --rm --network host -e PGPASSWORD=tcm pgvector/pgvector:pg16 \
+            psql -h localhost -U tcm -d tcm -c "CREATE DATABASE tcm_test"
+          cd pipelines && pytest -q
+        env: { TCM_TEST_DATABASE_URL: postgresql://tcm:tcm@localhost:5432/tcm_test }
+
+      - name: restore database from previous run
+        uses: actions/cache/restore@v4
+        with:
+          path: state/tcm.dump
+          key: tcm-db-${{ github.run_id }}
+          restore-keys: tcm-db-
+      - name: load dump
+        run: |
+          if [ -f state/tcm.dump ]; then
+            docker run --rm --network host -e PGPASSWORD=tcm -v "$PWD/state:/state" pgvector/pgvector:pg16 \
+              pg_restore -h localhost -U tcm -d tcm --no-owner /state/tcm.dump
+            echo "restored previous database"
+          else
+            echo "no previous database; starting fresh"
+          fi
+
+      - name: ingest (each step keeps going on partial data)
+        run: |
+          tcm migrate
+          tcm ingest legislators --term 11
+          tcm ingest bills --term 11 --sessions "$SESSIONS"
+          tcm ingest votes --term 11
+          tcm ingest speeches --term 11 --sessions "$SESSIONS"
+      - name: NLP, metrics, export
+        if: always()
+        run: |
+          tcm nlp --term 11
+          tcm metrics
+          tcm export --term 11
+          psql "$DATABASE_URL" -c "SELECT session_id, COUNT(DISTINCT meet_id) AS meetings, COUNT(*) AS blocks FROM speech_blocks GROUP BY 1 ORDER BY 1"
+
+      - name: save database for the next run
+        if: always()
+        run: |
+          mkdir -p state
+          docker run --rm --network host -e PGPASSWORD=tcm -v "$PWD/state:/state" pgvector/pgvector:pg16 \
+            pg_dump -h localhost -U tcm -d tcm -Fc -f /state/tcm.dump
+          ls -la state
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state/tcm.dump
+          key: tcm-db-${{ github.run_id }}
+
       - uses: actions/setup-node@v4
+        if: always()
         with: { node-version: "22" }
       - name: build static site
+        if: always()
         run: cd web && npm ci && npm run build
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: snapshot-${{ github.run_id }}
           path: |
             exports/
+            web/public/data/
             web/out/

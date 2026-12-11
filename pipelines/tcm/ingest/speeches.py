@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 
-from ..lyapi import LYAPI, WindowExceeded
+from ..lyapi import LYAPI, LYAPIError, WindowExceeded
 from .bills import normalise_name
 from .common import as_list, parse_date
 from .legislators import name_index
@@ -39,15 +39,32 @@ def upsert_block(conn, b: dict, term: int, names: dict[str, str]) -> bool:
 
 
 def ingest_speeches(conn, api: LYAPI, term: int, sessions: list[int],
-                    meet_types: tuple[str, ...] = ("院會", "委員會")) -> dict:
+                    meet_types: tuple[str, ...] = ("院會", "委員會"), refresh: bool = False,
+                    max_consecutive_failures: int = 2) -> dict:
+    """Incremental: meetings that already have speech blocks are skipped
+    (unless refresh=True), so repeated runs continue where the last stopped.
+    If LYAPI keeps refusing (rate limit / quota), stop gracefully and keep
+    what was stored; downstream steps still run on the partial data."""
     names = name_index(conn, term)
-    stats = {"meets": 0, "blocks": 0}
+    done = set() if refresh else {r[0] for r in conn.execute(
+        "SELECT DISTINCT meet_id FROM speech_blocks WHERE session_id LIKE %s", (f"{term}-%",))}
+    stats = {"meets": 0, "blocks": 0, "skipped_existing": 0, "failed": 0, "stopped_early": False}
+    failures = 0
     for s in sessions:
         for mtype in meet_types:
-            for meet in api.meets(**{"屆": term, "會期": s, "會議種類": mtype,
-                                      "資料狀態.有公報發言": "true"}):
+            try:
+                meets = list(api.meets(**{"屆": term, "會期": s, "會議種類": mtype,
+                                          "資料狀態.有公報發言": "true"}))
+            except LYAPIError as e:
+                log.warning("meet list %s-%s %s failed: %s", term, s, mtype, e)
+                stats["stopped_early"] = True
+                return stats
+            for meet in meets:
                 meet_id = meet.get("會議代碼")
                 if not meet_id:
+                    continue
+                if meet_id in done:
+                    stats["skipped_existing"] += 1
                     continue
                 try:
                     blocks = list(api.speeches(**{"會議代碼": meet_id, **SPEECH_FILTER,
@@ -55,6 +72,16 @@ def ingest_speeches(conn, api: LYAPI, term: int, sessions: list[int],
                 except WindowExceeded:
                     log.warning("meet %s has >10000 speech blocks; skipped", meet_id)
                     continue
+                except LYAPIError as e:
+                    failures += 1
+                    stats["failed"] += 1
+                    log.warning("meet %s failed (%s); %d consecutive failures", meet_id, e, failures)
+                    if failures >= max_consecutive_failures:
+                        log.warning("LYAPI keeps refusing; stopping speech ingestion for this run")
+                        stats["stopped_early"] = True
+                        return stats
+                    continue
+                failures = 0
                 for b in blocks:
                     if upsert_block(conn, b, term, names):
                         stats["blocks"] += 1
