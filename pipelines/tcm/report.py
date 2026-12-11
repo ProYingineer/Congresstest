@@ -47,4 +47,10 @@ def build(conn, term: int, session: str | None = None) -> str:
                     COUNT(*) FILTER (WHERE s.role = 'cosigner'), COUNT(DISTINCT b.bill_id)
              FROM bills b LEFT JOIN bill_sponsors s USING (bill_id) WHERE b.term=%s""", term)[0]
     out.append(f"- bills with ≥1 matched cosigner: {r[0]} of {r[2]} ({r[1]} cosigner rows)")
+    r = q("""SELECT COUNT(*), COUNT(*) FILTER (WHERE x.flag), MIN(x.bill_id) FROM (
+               SELECT b.bill_id, b.is_bipartisan AS flag FROM bills b
+               JOIN bill_sponsors s USING (bill_id) JOIN legislators l USING (legislator_id)
+               WHERE b.term=%s GROUP BY b.bill_id, b.is_bipartisan
+               HAVING COUNT(DISTINCT l.is_ruling_party) > 1) x""", term)[0]
+    out.append(f"- bills whose sponsors span both camps: {r[0]} (flagged bipartisan: {r[1]}; e.g. {r[2]})")
     return "\n".join(out)
