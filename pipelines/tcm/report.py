@@ -53,4 +53,9 @@ def build(conn, term: int, session: str | None = None) -> str:
                WHERE b.term=%s GROUP BY b.bill_id, b.is_bipartisan
                HAVING COUNT(DISTINCT l.is_ruling_party) > 1) x""", term)[0]
     out.append(f"- bills whose sponsors span both camps: {r[0]} (flagged bipartisan: {r[1]}; e.g. {r[2]})")
+    for row in q("""SELECT b.bill_id, s.role, l.name, l.caucus, l.is_ruling_party FROM bills b
+                    JOIN bill_sponsors s USING (bill_id) JOIN legislators l USING (legislator_id)
+                    WHERE b.bill_id = '202110082190000' ORDER BY s.role, s.ordinal""", ):
+        out.append(f"  - probe {row}")
+    out.append(f"  - camps {q('SELECT caucus, is_ruling_party, COUNT(*) FROM legislators GROUP BY 1,2')}")
     return "\n".join(out)
