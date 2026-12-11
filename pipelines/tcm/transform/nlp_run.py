@@ -77,7 +77,7 @@ def run(conn, term: int, meet_ids: list[str] | None = None, reprocess: bool = Fa
                            committee_codes, speech_ids, segment_seq, speech_type_rule,
                            speech_type_model, features, classifier_version, is_long_term_topic)
                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::vector,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                    (seg_id, lid, meeting_date, committee_name[:50], seg.text, masked,
+                    (seg_id, lid, meeting_date, committee_name, seg.text, masked,
                      seg.chars + seg.procedural_chars if final == features.PROCEDURAL else seg.chars,
                      final, f.citation_count, tags,
                      (json.dumps([float(x) for x in emb]) if emb is not None else None),

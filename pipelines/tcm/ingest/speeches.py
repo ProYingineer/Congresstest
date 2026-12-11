@@ -83,8 +83,13 @@ def ingest_speeches(conn, api: LYAPI, term: int, sessions: list[int],
                     continue
                 failures = 0
                 for b in blocks:
-                    if upsert_block(conn, b, term, names):
-                        stats["blocks"] += 1
+                    try:
+                        with conn.transaction():          # savepoint: one bad block can't sink the meeting
+                            if upsert_block(conn, b, term, names):
+                                stats["blocks"] += 1
+                    except Exception as e:
+                        stats["bad_blocks"] = stats.get("bad_blocks", 0) + 1
+                        log.warning("block %s skipped: %s", b.get("發言編號"), e)
                 stats["meets"] += 1
                 conn.commit()
                 if stats["meets"] % 20 == 0:

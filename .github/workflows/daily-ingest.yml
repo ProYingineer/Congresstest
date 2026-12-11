@@ -85,7 +85,8 @@ jobs:
           tcm nlp --term 11
           tcm metrics
           tcm export --term 11
-          psql "$DATABASE_URL" -c "SELECT session_id, COUNT(DISTINCT meet_id) AS meetings, COUNT(*) AS blocks FROM speech_blocks GROUP BY 1 ORDER BY 1"
+          tcm report --term 11 | tee -a "$GITHUB_STEP_SUMMARY"
+          tcm report --term 11 --session 11-5 | tail -40
 
       - name: save database for the next run
         if: always()

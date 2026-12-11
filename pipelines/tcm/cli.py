@@ -80,6 +80,11 @@ def cmd_export(conn, a):
     print("export", export_all(conn, a.term))
 
 
+def cmd_report(conn, a):
+    from .report import build
+    print(build(conn, a.term, a.session))
+
+
 def cmd_all(conn, a):
     cmd_migrate(conn, a)
     for what in ("legislators", "bills", "votes", "speeches"):
@@ -119,6 +124,9 @@ def main(argv: list[str] | None = None) -> int:
     met.add_argument("--min-votes", type=int, default=10)
     exp = sub.add_parser("export")
     common(exp, sessions=False)
+    rep = sub.add_parser("report")
+    common(rep, sessions=False)
+    rep.add_argument("--session", default=None, help="e.g. 11-5 (default: whole term)")
     al = sub.add_parser("all")
     common(al)
     al.add_argument("--detail", action="store_true")
@@ -133,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     with connect() as conn:
         {"migrate": cmd_migrate, "ingest": cmd_ingest, "nlp": cmd_nlp, "metrics": cmd_metrics,
-         "export": cmd_export, "all": cmd_all}[a.cmd](conn, a)
+         "export": cmd_export, "report": cmd_report, "all": cmd_all}[a.cmd](conn, a)
     return 0
 
 
