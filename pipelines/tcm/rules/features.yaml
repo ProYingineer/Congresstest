@@ -21,6 +21,8 @@ request_terms:
   - "請(貴|部|署|院|會|局|你們|部長|院長|署長|主委)?.{0,8}(提出|說明|檢討|改善|研議|評估|修正|提供|補充|回覆)"
   - "要求"
   - "建議"
+  # concrete legislative-drafting remedies (article-by-article review)
+  - "(納入|增列|增訂|刪除|保留|修正為|改為)"
   - "應(該)?(要)?(修正|檢討|改善|研議|編列|刪減|凍結|增加|減少)"
 question_terms:
   - "請問"

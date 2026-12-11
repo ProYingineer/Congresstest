@@ -4,7 +4,9 @@
 """
 from __future__ import annotations
 
+import datetime as dt
 import logging
+import re
 
 from ..lyapi import LYAPI, WindowExceeded
 from .common import as_list, parse_date, session_from_meet_id
@@ -20,6 +22,26 @@ def _int(v):
         return int(v)
     except (TypeError, ValueError):
         return None
+
+
+_MD_RE = re.compile(r"(\d{1,2})\s*月\s*(\d{1,2})\s*日")
+
+
+def vote_date_of(v: dict) -> dt.date | None:
+    """表決時間 is sometimes missing its year in the gazette text, e.g.
+    「中華民國年3月20日 上午11時52分30秒」. The ROC year is then taken from the
+    公報文件代碼 (first 3 digits, e.g. 1151901_00002 → 民國115年)."""
+    d = parse_date(v.get("表決時間"))
+    if d:
+        return d
+    m = _MD_RE.search(str(v.get("表決時間") or ""))
+    doc = str(v.get("公報文件代碼") or v.get("表決代碼") or "")
+    if m and re.match(r"\d{3}", doc):
+        try:
+            return dt.date(int(doc[:3]) + 1911, int(m.group(1)), int(m.group(2)))
+        except ValueError:
+            return None
+    return None
 
 
 def upsert_vote(conn, api: LYAPI, v: dict, names: dict[str, str], resolve_source: bool) -> int:
@@ -43,7 +65,7 @@ def upsert_vote(conn, api: LYAPI, v: dict, names: dict[str, str], resolve_source
         if sp and sp.get("來源網址"):
             source_url = sp["來源網址"]           # the official 公報 document
 
-    vote_date = parse_date(v.get("表決時間"))
+    vote_date = vote_date_of(v)
     meet_id = v.get("會議代碼")
     conn.execute(
         """INSERT INTO votes (vote_id, term, session_id, meet_id, vote_date, subject, yes_count,

@@ -67,3 +67,11 @@ def test_bill_diff_punctuation_only_and_new_article():
     r = bill_diff(changed)
     assert 0 < r.ratio < 0.5
     assert normalise("第三條　甲、乙。") == "甲乙"
+
+
+def test_vote_date_without_year_uses_gazette_code():
+    from tcm.ingest.votes import vote_date_of
+    import datetime as dt
+    v = {"表決時間": "中華民國年3月20日 上午11時52分30秒", "公報文件代碼": "1151901_00002"}
+    assert vote_date_of(v) == dt.date(2026, 3, 20)
+    assert vote_date_of({"表決時間": "中華民國114年12月19日 上午10時42分02秒"}) == dt.date(2025, 12, 19)
